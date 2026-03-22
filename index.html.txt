@@ -1,0 +1,177 @@
+<html lang="tr"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>figurHediyelik</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Poppins',sans-serif;background:#f8fafc;color:#111}
+header{background:#e11d48;color:white;padding:20px;text-align:center;font-size:24px;font-weight:600}
+nav{display:flex;justify-content:space-between;align-items:center;padding:15px 25px;background:white;box-shadow:0 2px 10px rgba(0,0,0,0.05);position:sticky;top:0}
+.logo{font-weight:600;font-size:18px}
+.cart,.admin-btn,.fav-btn{padding:8px 14px;border-radius:10px;cursor:pointer;border:none}
+.cart{background:#e11d48;color:white}
+.admin-btn{background:#111;color:white}
+.fav-btn{background:#f59e0b;color:white}
+.search{padding:8px;border-radius:10px;border:1px solid #ddd;width:200px}
+.container{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;padding:30px}
+.card{background:white;border-radius:16px;padding:15px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,0.05);transition:0.3s}
+.card:hover{transform:translateY(-5px)}
+.card img{width:100%;height:200px;object-fit:cover;border-radius:12px}
+.price{color:#e11d48;font-weight:600}
+button{margin-top:8px;padding:10px;border-radius:10px;border:none;cursor:pointer;font-weight:500}
+.add{background:#e11d48;color:white}
+.buy{background:#16a34a;color:white}
+.fav{background:#f59e0b;color:white}
+.delete-btn{background:#111;color:white}
+.panel{position:fixed;right:20px;top:80px;width:340px;background:white;border-radius:16px;padding:15px;box-shadow:0 10px 30px rgba(0,0,0,0.15);display:none;max-height:80vh;overflow:auto}
+input,textarea{width:100%;padding:10px;margin-top:8px;border-radius:10px;border:1px solid #ddd}
+</style>
+</head>
+<body>
+
+<header>figurHediyelik</header>
+
+<nav>
+<div class="logo">🧸 figurHediyelik</div>
+<input class="search" placeholder="Ürün ara..." oninput="searchProducts(this.value)">
+<div>
+<button class="admin-btn" onclick="openLogin()">Admin</button>
+<button class="cart" onclick="toggleCart()">🛒 (<span id="count">0</span>)</button>
+<button class="fav-btn" onclick="openFavorites()">Favoriler</button>
+</div>
+</nav>
+
+<div class="container" id="products"><div class="card">
+<img src="https://via.placeholder.com/200">
+<h3>cimcim</h3>
+<p class="price">41₺</p>
+<button class="add" onclick="addToCart('cimcim',41)">Sepete Ekle</button>
+<button class="buy" onclick="buyNow('cimcim',41)">Hemen Satın Al</button>
+<button class="fav" onclick="toggleFav('cimcim'); renderProducts();">⭐</button>
+
+</div></div>
+
+<div class="panel" id="favoritesPanel">
+<h3>Favoriler</h3>
+<div id="favoritesList"></div>
+<button onclick="closeFavorites()">Kapat</button>
+</div>
+
+<div class="panel" id="cartBox">
+<h3>Sepet</h3>
+<ul id="cartItems"></ul>
+<p>Toplam: <span id="total">0</span>₺</p>
+<input id="customerName" placeholder="Ad Soyad">
+<textarea id="address" placeholder="Adres"></textarea>
+<button class="add" onclick="orderWhatsApp()">Sipariş Ver</button>
+</div>
+
+<div class="panel" id="loginPanel" style="display: none;">
+<h3>Admin Giriş</h3>
+<input id="username" placeholder="Kullanıcı adı">
+<input id="password" type="password" placeholder="Şifre">
+<button class="add" onclick="login()">Giriş Yap</button>
+</div>
+
+<div class="panel" id="adminPanel" style="display: block;">
+<h3>Admin Panel</h3>
+<input id="name" placeholder="Ürün adı">
+<input id="price" placeholder="Fiyat">
+<input id="img" placeholder="Görsel link">
+<button class="add" onclick="addProduct()">Ürün Ekle</button>
+<button onclick="openOrders()">Siparişler</button>
+<h4>Kod Editörü</h4>
+<textarea id="codeEditor" style="height:150px"></textarea>
+<button onclick="saveCode()">Kaydet</button>
+<button onclick="closeAdmin()">Kaydet &amp; Çık</button>
+</div>
+
+<div class="panel" id="ordersPanel">
+<h3>Siparişler</h3>
+<ul id="ordersList"></ul>
+</div>
+
+<script>
+let cart=[];
+let favorites=JSON.parse(localStorage.getItem('favorites'))||[];
+let isAdmin=false;
+let products=JSON.parse(localStorage.getItem('products'))||[];
+let orders=JSON.parse(localStorage.getItem('orders'))||[];
+const ADMIN_USER="hbilal";
+const ADMIN_PASS="lolopopo3131";
+
+function saveProducts(){localStorage.setItem('products',JSON.stringify(products));}
+function saveOrders(){localStorage.setItem('orders',JSON.stringify(orders));}
+function saveFav(){localStorage.setItem('favorites',JSON.stringify(favorites));}
+
+function renderProducts(list=products){
+let c=document.getElementById('products');
+c.innerHTML='';
+list.forEach((p,i)=>{
+c.innerHTML+=`<div class="card">
+<img src="${p.img||'https://via.placeholder.com/200'}">
+<h3>${p.name}</h3>
+<p class="price">${p.price}₺</p>
+<button class="add" onclick="addToCart('${p.name}',${p.price})">Sepete Ekle</button>
+<button class="buy" onclick="buyNow('${p.name}',${p.price})">Hemen Satın Al</button>
+<button class="fav" onclick="toggleFav('${p.name}'); renderProducts();">⭐</button>
+${isAdmin?`<button class='delete-btn' onclick='deleteProduct(${i})'>Sil</button>`:''}
+</div>`;
+});
+}
+
+function searchProducts(q){
+let filtered=products.filter(p=>p.name.toLowerCase().includes(q.toLowerCase()));
+renderProducts(filtered);
+}
+
+function toggleFav(name){
+if(favorites.includes(name)) favorites=favorites.filter(f=>f!==name);
+else favorites.push(name);
+saveFav();
+alert('Favorilere eklendi');
+renderProducts();
+}
+
+function openFavorites(){
+document.getElementById('favoritesPanel').style.display='block';
+let list=document.getElementById('favoritesList');
+list.innerHTML='';
+favorites.forEach(favName=>{
+let p=products.find(prod=>prod.name===favName);
+if(p){
+list.innerHTML+=`<div class="card">
+<img src="${p.img||'https://via.placeholder.com/200'}">
+<h3>${p.name}</h3>
+<p class="price">${p.price}₺</p>
+<button class="add" onclick="addToCart('${p.name}',${p.price})">Sepete Ekle</button>
+<button class="buy" onclick="buyNow('${p.name}',${p.price})">Hemen Satın Al</button>
+<button class="fav" onclick="toggleFav('${p.name}'); openFavorites();">⭐</button>
+</div>`;
+}
+});
+}
+
+function closeFavorites(){document.getElementById('favoritesPanel').style.display='none';}
+
+function buyNow(name,price){cart=[{name,price}];document.getElementById('count').innerText=1;toggleCart();}
+function addProduct(){products.push({name:name.value,price:price.value,img:img.value});saveProducts();renderProducts();}
+function deleteProduct(i){products.splice(i,1);saveProducts();renderProducts();}
+function addToCart(name,price){cart.push({name,price});document.getElementById('count').innerText=cart.length;renderCart();}
+function renderCart(){let list=document.getElementById('cartItems');let total=0;list.innerHTML='';cart.forEach(item=>{let li=document.createElement('li');li.innerText=item.name+' - '+item.price+'₺';list.appendChild(li);total+=Number(item.price);});document.getElementById('total').innerText=total;}
+function toggleCart(){document.getElementById('cartBox').style.display=document.getElementById('cartBox').style.display==='none'?'block':'none';}
+
+function openLogin(){document.getElementById('loginPanel').style.display='block';}
+function login(){if(username.value===ADMIN_USER&&password.value===ADMIN_PASS){isAdmin=true;alert('Giriş başarılı');document.getElementById('loginPanel').style.display='none';document.getElementById('adminPanel').style.display='block';loadCode();renderProducts();}else alert('Hatalı');}
+function orderWhatsApp(){let n=customerName.value.trim();let a=address.value.trim();if(cart.length===0){alert('Sepet boş');return;}if(!n||!a){alert('Ad ve adres zorunlu');return;}let msg=`Sipariş\n${n}\n${a}\n`;cart.forEach(i=>msg+=i.name+' - '+i.price+'₺\n');orders.push({text:msg,status:'Hazırlanıyor'});saveOrders();window.open('https://wa.me/905528540060?text='+encodeURIComponent(msg));cart=[];renderCart();document.getElementById('count').innerText=0;}
+function openOrders(){ordersPanel.style.display='block';ordersList.innerHTML='';orders.forEach((o,i)=>{ordersList.innerHTML+=`<li><pre>${o.text}</pre>Durum:${o.status}<br><button onclick='completeOrder(${i})'>Tamamlandı</button></li><hr>`;});}
+function completeOrder(i){orders[i].status='Tamamlandı';saveOrders();openOrders();}
+function loadCode(){codeEditor.value=document.documentElement.outerHTML;}
+function saveCode(){localStorage.setItem('siteCode',codeEditor.value);}
+function closeAdmin(){saveCode();document.getElementById('adminPanel').style.display='none';}
+
+renderProducts();
+</script>
+
+
+</body></html>
